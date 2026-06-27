@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}לוח בקרה — ILS בילינסון{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 no-print">
+  <h4>לוח בקרה — אירועים פתוחים</h4>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('new_report') }}" class="btn btn-primary">+ דיווח חדש</a>
+    {% if session.get('role') in ['qi_user', 'super_user'] %}
+    <a href="{{ url_for('report_team') }}" class="btn btn-outline-secondary btn-sm">פרוטוקול QI — צוות</a>
+    <a href="{{ url_for('report_qi') }}" class="btn btn-outline-secondary btn-sm">פרוטוקול QI — מנהלים</a>
+    {% endif %}
+    {% if session.get('role') == 'super_user' %}
+    <a href="{{ url_for('export_csv') }}" class="btn btn-outline-dark btn-sm">ייצוא CSV</a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-3 no-print">
+  <div class="card-body py-2">
+    <form method="GET" class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label small">סטטוס</label>
+        <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+          <option value="">כל הסטטוסים</option>
+          <option value="awaiting_discussion" {% if request.args.get('status') == 'awaiting_discussion' %}selected{% endif %}>ממתין לדיון</option>
+          <option value="in_progress" {% if request.args.get('status') == 'in_progress' %}selected{% endif %}>בעבודה</option>
+          <option value="closed" {% if request.args.get('status') == 'closed' %}selected{% endif %}>נסגר</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small">הכנה לישיבה QI</label>
+        <a href="{{ url_for('dashboard', status='awaiting_discussion') }}" class="btn btn-warning btn-sm w-100">
+          להכנת ישיבה ({{ awaiting_count }})
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Incidents table -->
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover table-bordered mb-0 text-center align-middle">
+      <thead class="table-primary">
+        <tr>
+          <th>#</th>
+          <th>תאריך פגיעה</th>
+          <th>שלב</th>
+          <th>סוג פגיעה</th>
+          <th>סיבה עיקרית</th>
+          <th>חומרת הדוח</th>
+          <th>חומרה כוללת</th>
+          <th>סטטוס</th>
+          <th>פעולות</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for inc in incidents %}
+        <tr class="{% if inc.overall_severity >= 8 %}table-danger{% elif inc.overall_severity >= 5 %}table-warning{% endif %}">
+          <td>{{ inc.id }}</td>
+          <td>{{ inc.incident_date or '—' }}</td>
+          <td>{{ inc.stage or '—' }}</td>
+          <td>
+            <span class="badge {% if inc.incident_type == 'נפגע' %}bg-danger{% elif inc.incident_type == 'כמעט נפגע' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+              {{ inc.incident_type or '—' }}
+            </span>
+          </td>
+          <td>{{ inc.primary_cause or '—' }}</td>
+          <td class="fw-bold">{{ inc.report_severity or 0 }}</td>
+          <td class="fw-bold">{{ inc.overall_severity or 0 }}</td>
+          <td>
+            {% set status_labels = {
+              'draft': ('טיוטה', 'secondary'),
+              'awaiting_discussion': ('ממתין לדיון', 'warning'),
+              'in_progress': ('בעבודה', 'info'),
+              'closed': ('נסגר', 'success')
+            } %}
+            {% set label, color = status_labels.get(inc.status, ('לא ידוע', 'light')) %}
+            <span class="badge bg-{{ color }} text-dark">{{ label }}</span>
+          </td>
+          <td>
+            {% if session.get('role') in ['qi_user', 'super_user'] %}
+            <a href="{{ url_for('qi_form', incident_id=inc.id) }}" class="btn btn-sm btn-outline-success">דיון QI</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="9" class="text-muted py-4">אין אירועים להצגה</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer text-muted small">
+    סך הכל: {{ incidents | length }} אירועים
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,320 @@
+{% extends "base.html" %}
+{% block title %}דיווח אירוע חריג — רדיותרפיה בילינסון{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+
+    <div class="card shadow-sm mb-4">
+      <div class="card-header bg-primary text-white">
+        <h4 class="mb-0">טופס דיווח אירועים — יחידת קרינה מרכז רפואי רבין</h4>
+      </div>
+      <div class="card-body">
+
+        <form method="POST" action="{{ url_for('new_report') }}" enctype="multipart/form-data" novalidate>
+
+          <!-- פרטי מטופל -->
+          <div class="section-card mb-4">
+            <h5 class="section-title">פרטי מטופל</h5>
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label">שם פרטי</label>
+                <input type="text" name="patient_first_name" class="form-control">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">שם משפחה</label>
+                <input type="text" name="patient_last_name" class="form-control">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">ת"ז</label>
+                <input type="text" name="patient_id" class="form-control" maxlength="9">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">איבר הטיפול</label>
+                <input type="text" name="treatment_organ" class="form-control">
+              </div>
+            </div>
+          </div>
+
+          <!-- פרטי המדווח -->
+          <div class="section-card mb-4">
+            <h5 class="section-title">פרטי המדווח</h5>
+            <div class="row g-3">
+              <div class="col-md-5" id="reporter-name-field">
+                <label class="form-label">שם פרטי ומשפחה</label>
+                <input type="text" name="reporter_name" id="reporter_name" class="form-control">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">תפקיד</label>
+                <input type="text" name="reporter_role" class="form-control">
+              </div>
+              <div class="col-md-3 d-flex align-items-end">
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="checkbox" name="is_anonymous" id="is_anonymous" value="1">
+                  <label class="form-check-label" for="is_anonymous">דיווח אנונימי</label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- פרטי האירוע -->
+          <div class="section-card mb-4">
+            <h5 class="section-title">פרטי האירוע <span class="text-danger">*</span></h5>
+            <div class="row g-3">
+
+              <div class="col-12">
+                <label class="form-label required-label">תיאור האירוע <span class="text-danger">*</span></label>
+                <textarea name="description" class="form-control" rows="3" maxlength="700" required
+                  oninput="updateCounter(this, 'desc-count')"></textarea>
+                <div class="d-flex justify-content-between">
+                  <div class="invalid-feedback">שדה חובה</div>
+                  <small class="text-muted"><span id="desc-count">0</span>/700</small>
+                </div>
+              </div>
+
+              <div class="col-12">
+                <label class="form-label">הצעות ייעול</label>
+                <textarea name="improvement_notes" class="form-control" rows="2" maxlength="700"
+                  oninput="updateCounter(this, 'imp-count')"></textarea>
+                <small class="text-muted"><span id="imp-count">0</span>/700</small>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label">שלב בו האירוע קרה</label>
+                <select name="stage" class="form-select" id="stage-select" onchange="toggleOtherStage()">
+                  <option value="">-- בחר --</option>
+                  <option>קבלה</option>
+                  <option>סימולציה</option>
+                  <option>סימון</option>
+                  <option>מרשם</option>
+                  <option>תכנון</option>
+                  <option>בקרת איכות</option>
+                  <option>לפני טיפול</option>
+                  <option>מהלך הטיפול</option>
+                  <option>מעקב</option>
+                  <option>אחר</option>
+                </select>
+              </div>
+              <div class="col-md-6" id="stage-other-field" style="display:none">
+                <label class="form-label">פרוט (אחר)</label>
+                <input type="text" name="stage_other_detail" class="form-control">
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label">סוג הפגיעה <span class="text-danger">*</span></label>
+                <select name="incident_type" class="form-select" required>
+                  <option value="">-- בחר --</option>
+                  <option>מנהלי</option>
+                  <option>מקרה בטיחות</option>
+                  <option>כמעט נפגע</option>
+                  <option>נפגע</option>
+                </select>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label">אופי הפגיעה</label>
+                <select name="injury_nature" class="form-select">
+                  <option value="">-- בחר --</option>
+                  <option>ללא נפגעים</option>
+                  <option>נפגע יחיד</option>
+                  <option>נפגעים מרובים</option>
+                </select>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label">תדירות הפגיעה</label>
+                <select name="frequency" class="form-select" id="freq-select" onchange="toggleRecurrence()">
+                  <option value="">-- בחר --</option>
+                  <option>אירוע חד פעמי</option>
+                  <option>אירוע חוזר</option>
+                </select>
+              </div>
+
+              <div class="col-md-3" id="recurrence-count-field" style="display:none">
+                <label class="form-label">מספר חזרות</label>
+                <input type="number" name="recurrence_count" class="form-control" min="2">
+              </div>
+              <div class="col-md-3" id="recurrence-date-field" style="display:none">
+                <label class="form-label">עד תאריך</label>
+                <input type="date" name="recurrence_end_date" class="form-control">
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label">תאריך הפגיעה</label>
+                <input type="date" name="incident_date" class="form-control">
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label">מועד הפגיעה</label>
+                <select name="incident_shift" class="form-select">
+                  <option value="">-- בחר --</option>
+                  <option>עבודת בוקר</option>
+                  <option>עבודת ערב</option>
+                </select>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label">שעה מוערכת</label>
+                <input type="time" name="incident_hour" class="form-control">
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label">סיבת פגיעה עיקרית</label>
+                <select name="primary_cause" class="form-select" id="primary-cause-select" onchange="updateSupportingParams(); toggleOtherCause()">
+                  <option value="">-- בחר --</option>
+                  <option>תקלה טכנית</option>
+                  <option>טעות אנוש</option>
+                  <option>תרבות עבודה</option>
+                  <option>תקשורת</option>
+                  <option>נהל עבודה</option>
+                  <option>אחר</option>
+                </select>
+              </div>
+              <div class="col-md-6" id="cause-other-field" style="display:none">
+                <label class="form-label">פרוט (אחר)</label>
+                <input type="text" name="primary_cause_other" class="form-control">
+              </div>
+
+              <div class="col-12">
+                <label class="form-label">פרמטרים תומכים</label>
+                <div class="row g-2" id="supporting-params-container">
+                  {% set all_params = ['תקלה טכנית','טעות אנוש','תרבות עבודה','תקשורת','נהל עבודה','לחץ זמן','איוש צוות','תנאים סביבתיים','הכשרה לקויה','ללא'] %}
+                  {% for p in all_params %}
+                  <div class="col-md-3 col-6 param-item" data-value="{{ p }}">
+                    <div class="form-check">
+                      <input class="form-check-input" type="checkbox" name="supporting_params" value="{{ p }}" id="param-{{ loop.index }}">
+                      <label class="form-check-label" for="param-{{ loop.index }}">{{ p }}</label>
+                    </div>
+                  </div>
+                  {% endfor %}
+                </div>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label">סוג מתקן</label>
+                <select name="equipment_type" class="form-select">
+                  <option value="">-- בחר --</option>
+                  <option>סימולציה</option>
+                  <option>מאיץ 1 / מאיץ 2</option>
+                  <option>מאיץ 3</option>
+                  <option>מאיץ 4 / מאיץ 5</option>
+                  <option>טיפול מגע</option>
+                  <option>טיפול תוך ניתוחי</option>
+                  <option>פלאק</option>
+                  <option>ברכיתרפיה</option>
+                  <option>חדר אחות</option>
+                  <option>חדר רופא</option>
+                  <option>אזור קבלה ומסדרון</option>
+                  <option>לא ישים</option>
+                </select>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label">שיטת הטיפול</label>
+                <select name="treatment_method" class="form-select">
+                  <option value="">-- בחר --</option>
+                  <option>3D</option>
+                  <option>ברכיתרפיה</option>
+                  <option>IMRT</option>
+                  <option>SBRT</option>
+                  <option>SRS</option>
+                  <option>TBI</option>
+                  <option>TSET</option>
+                  <option>סימון קליני</option>
+                  <option>טיפול מגע</option>
+                  <option>אחר</option>
+                </select>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label">דחיפות הטיפול</label>
+                <select name="treatment_urgency" class="form-select">
+                  <option value="">-- בחר --</option>
+                  <option>תיק דחוף</option>
+                  <option>תיק מהיר (1-3 ימים)</option>
+                  <option>תיק רגיל</option>
+                </select>
+              </div>
+
+              <div class="col-12">
+                <label class="form-label">צרוף קבצים</label>
+                <input type="file" name="attachment" class="form-control">
+              </div>
+
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-start gap-2">
+            <button type="submit" class="btn btn-primary btn-lg">שמור ושלח דיווח</button>
+            <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary btn-lg">ביטול</a>
+          </div>
+
+        </form>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function updateCounter(el, counterId) {
+  document.getElementById(counterId).textContent = el.value.length;
+}
+
+function toggleOtherStage() {
+  const val = document.getElementById('stage-select').value;
+  document.getElementById('stage-other-field').style.display = val === 'אחר' ? '' : 'none';
+}
+
+function toggleOtherCause() {
+  const val = document.getElementById('primary-cause-select').value;
+  document.getElementById('cause-other-field').style.display = val === 'אחר' ? '' : 'none';
+}
+
+function toggleRecurrence() {
+  const val = document.getElementById('freq-select').value;
+  const show = val === 'אירוע חוזר';
+  document.getElementById('recurrence-count-field').style.display = show ? '' : 'none';
+  document.getElementById('recurrence-date-field').style.display = show ? '' : 'none';
+}
+
+function updateSupportingParams() {
+  const primary = document.getElementById('primary-cause-select').value;
+  document.querySelectorAll('#supporting-params-container .param-item').forEach(item => {
+    const val = item.dataset.value;
+    if (val === primary && primary !== '') {
+      item.style.display = 'none';
+      item.querySelector('input').checked = false;
+    } else {
+      item.style.display = '';
+    }
+  });
+}
+
+document.getElementById('is_anonymous').addEventListener('change', function() {
+  const nameField = document.getElementById('reporter-name-field');
+  if (this.checked) {
+    nameField.style.opacity = '0.4';
+    document.getElementById('reporter_name').value = '';
+    document.getElementById('reporter_name').disabled = true;
+  } else {
+    nameField.style.opacity = '1';
+    document.getElementById('reporter_name').disabled = false;
+  }
+});
+
+// Bootstrap validation
+(function() {
+  'use strict';
+  document.querySelector('form').addEventListener('submit', function(e) {
+    if (!this.checkValidity()) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    this.classList.add('was-validated');
+  }, false);
+})();
+</script>
+{% endblock %}

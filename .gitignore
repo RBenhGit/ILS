@@ -1,0 +1,8 @@
+.env
+__pycache__/
+*.pyc
+*.pyo
+app/data/incidents.db
+app/data/uploads/
+*.db
+.DS_Store

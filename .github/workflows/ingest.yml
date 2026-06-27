@@ -1,0 +1,26 @@
+name: Wiki Ingest
+
+on:
+  push:
+    paths:
+      - "raw/**"
+  workflow_dispatch:
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run ingest
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python workflow.py ingest
+      - uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "chore: wiki auto-ingest [skip ci]"
+          file_pattern: "wiki/**"

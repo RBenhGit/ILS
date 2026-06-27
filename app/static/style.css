@@ -1,0 +1,52 @@
+/* ===== Base RTL ===== */
+body {
+  direction: rtl;
+  text-align: right;
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background-color: #f8f9fa;
+}
+
+/* ===== Section cards (form sections) ===== */
+.section-card {
+  background: #fff;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  padding: 1.25rem;
+}
+
+.section-title {
+  color: #0d6efd;
+  font-weight: 600;
+  border-bottom: 2px solid #0d6efd;
+  padding-bottom: 0.4rem;
+  margin-bottom: 1rem;
+}
+
+/* Form 1 — blue header accent */
+.card-header.bg-primary { background-color: #1565c0 !important; }
+
+/* Form 2 — green header accent */
+.card-header.bg-success { background-color: #2e7d32 !important; }
+
+/* ===== Severity badge colors ===== */
+.severity-high   { background-color: #c62828; color: #fff; }
+.severity-medium { background-color: #f9a825; color: #000; }
+.severity-low    { background-color: #43a047; color: #fff; }
+
+/* ===== Dashboard table ===== */
+.table th { text-align: center; }
+.table td { vertical-align: middle; }
+
+/* ===== Navbar ===== */
+.navbar-brand { font-size: 1rem; }
+
+/* ===== Print stylesheet ===== */
+@media print {
+  .no-print, nav, .navbar, .btn, button, form.row { display: none !important; }
+  body { background: #fff; font-size: 11pt; }
+  .card { border: none !important; box-shadow: none !important; }
+  .card-header { background: none !important; color: #000 !important; border-bottom: 2px solid #000; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { border: 1px solid #999; padding: 4px 8px; }
+  @page { size: A4; margin: 15mm; }
+}

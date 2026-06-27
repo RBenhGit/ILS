@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}פרוטוקול ישיבת QI — צוות{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 no-print">
+  <h5>פרוטוקול ישיבת QI — לצוות</h5>
+  <div class="d-flex gap-2 align-items-center">
+    <form method="GET" class="d-flex gap-2">
+      <input type="date" name="date" class="form-control form-control-sm" value="{{ selected_date or '' }}">
+      <button type="submit" class="btn btn-primary btn-sm">סנן לפי תאריך</button>
+    </form>
+    <button onclick="window.print()" class="btn btn-outline-dark btn-sm">הדפס / PDF</button>
+  </div>
+</div>
+
+{% if incidents %}
+<div class="card shadow-sm">
+  <div class="card-header text-center">
+    <h5>פרוטוקול ישיבת QI</h5>
+    <div><strong>תאריך הדיון:</strong> {{ selected_date or '—' }}</div>
+    <div><strong>מספר מקרים:</strong> {{ incidents | length }}</div>
+    {% if participants %}
+    <div><strong>נוכחים:</strong> {{ participants }}</div>
+    {% endif %}
+  </div>
+  <div class="table-responsive">
+    <table class="table table-bordered text-end mb-0">
+      <thead class="table-light">
+        <tr>
+          <th style="width:8%">#</th>
+          <th style="width:46%">תקציר מקרה</th>
+          <th style="width:46%">מסקנות ישיבה</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for inc in incidents %}
+        <tr>
+          <td class="text-center fw-bold">{{ inc.id }}</td>
+          <td>{{ inc.case_summary or inc.description or '—' }}</td>
+          <td>{{ inc.qi_conclusion_detail or inc.qi_conclusion or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="alert alert-info">אין דיווחים לתאריך הנבחר.</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}פרוטוקול ישיבת QI — מנהלים{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 no-print">
+  <h5>פרוטוקול ישיבת QI — לצוות QI בלבד</h5>
+  <div class="d-flex gap-2 align-items-center">
+    <form method="GET" class="d-flex gap-2">
+      <input type="date" name="date" class="form-control form-control-sm" value="{{ selected_date or '' }}">
+      <button type="submit" class="btn btn-primary btn-sm">סנן לפי תאריך</button>
+    </form>
+    <button onclick="window.print()" class="btn btn-outline-dark btn-sm">הדפס / PDF</button>
+  </div>
+</div>
+
+{% if incidents %}
+<div class="card shadow-sm">
+  <div class="card-header text-center">
+    <h5>פרוטוקול ישיבת QI — סודי לצוות הניהול</h5>
+    <div><strong>תאריך הדיון:</strong> {{ selected_date or '—' }}</div>
+    <div><strong>מספר מקרים:</strong> {{ incidents | length }}</div>
+    {% if participants %}
+    <div><strong>נוכחים:</strong> {{ participants }}</div>
+    {% endif %}
+  </div>
+  <div class="table-responsive">
+    <table class="table table-bordered text-end mb-0 small">
+      <thead class="table-light">
+        <tr>
+          <th>#</th>
+          <th>ת"ז מטופל</th>
+          <th>תקציר מקרה</th>
+          <th>מסקנות ישיבה</th>
+          <th>משימות</th>
+          <th>אחראי ביצוע</th>
+          <th>מועד ביצוע</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for inc in incidents %}
+        {% set inc_tasks = tasks_by_id.get(inc.id, []) %}
+        <tr>
+          <td class="text-center fw-bold" rowspan="{{ [inc_tasks | length, 1] | max }}">{{ inc.id }}</td>
+          <td rowspan="{{ [inc_tasks | length, 1] | max }}">{{ inc.patient_id or '—' }}</td>
+          <td rowspan="{{ [inc_tasks | length, 1] | max }}">{{ inc.case_summary or inc.description or '—' }}</td>
+          <td rowspan="{{ [inc_tasks | length, 1] | max }}">{{ inc.qi_conclusion_detail or inc.qi_conclusion or '—' }}</td>
+          {% if inc_tasks %}
+          <td>{{ inc_tasks[0].summary or '—' }}</td>
+          <td>{{ inc_tasks[0].responsible or '—' }}</td>
+          <td>{{ inc_tasks[0].due_date or '—' }}</td>
+          {% else %}
+          <td>—</td><td>—</td><td>—</td>
+          {% endif %}
+        </tr>
+        {% for task in inc_tasks[1:] %}
+        <tr>
+          <td>{{ task.summary or '—' }}</td>
+          <td>{{ task.responsible or '—' }}</td>
+          <td>{{ task.due_date or '—' }}</td>
+        </tr>
+        {% endfor %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="alert alert-info">אין דיווחים לתאריך הנבחר.</div>
+{% endif %}
+{% endblock %}

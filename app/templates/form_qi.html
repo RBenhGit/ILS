@@ -1,0 +1,266 @@
+{% extends "base.html" %}
+{% block title %}דיון QI — אירוע #{{ incident.id }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-10">
+
+    <!-- Read-only Form 1 summary -->
+    <div class="card shadow-sm mb-4 border-primary">
+      <div class="card-header bg-info-subtle">
+        <h5 class="mb-0">פרטי הדיווח המקורי — אירוע מס' {{ incident.id }}</h5>
+      </div>
+      <div class="card-body">
+        <div class="row g-2 text-muted small">
+          <div class="col-md-3"><strong>תאריך פגיעה:</strong> {{ incident.incident_date or '—' }}</div>
+          <div class="col-md-3"><strong>שלב:</strong> {{ incident.stage or '—' }}</div>
+          <div class="col-md-3"><strong>סוג פגיעה:</strong> {{ incident.incident_type or '—' }}</div>
+          <div class="col-md-3"><strong>אופי:</strong> {{ incident.injury_nature or '—' }}</div>
+          <div class="col-md-3"><strong>סיבה עיקרית:</strong> {{ incident.primary_cause or '—' }}</div>
+          <div class="col-md-3"><strong>מתקן:</strong> {{ incident.equipment_type or '—' }}</div>
+          <div class="col-md-3"><strong>שיטת טיפול:</strong> {{ incident.treatment_method or '—' }}</div>
+          <div class="col-md-3"><strong>דחיפות:</strong> {{ incident.treatment_urgency or '—' }}</div>
+          <div class="col-12"><strong>תיאור האירוע:</strong> {{ incident.description }}</div>
+          {% if incident.improvement_notes %}
+          <div class="col-12"><strong>הצעות ייעול:</strong> {{ incident.improvement_notes }}</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Form 2 — QI Discussion (green section) -->
+    <div class="card shadow-sm mb-4">
+      <div class="card-header bg-success text-white">
+        <h5 class="mb-0">מסקנות האירוע — ישיבת QI</h5>
+      </div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('qi_form', incident_id=incident.id) }}" novalidate>
+
+          <div class="row g-3">
+
+            <div class="col-md-4">
+              <label class="form-label">תאריך הדיון</label>
+              <input type="date" name="discussion_date" class="form-control"
+                value="{{ incident.discussion_date or '' }}">
+            </div>
+
+            <div class="col-12">
+              <label class="form-label">משתתפים בישיבה</label>
+              <div class="row g-2">
+                {% for member in qi_staff %}
+                <div class="col-md-3 col-6">
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="participants"
+                      value="{{ member }}" id="p-{{ loop.index }}"
+                      {% if incident.participants and member in (incident.participants | from_json) %}checked{% endif %}>
+                    <label class="form-check-label" for="p-{{ loop.index }}">{{ member }}</label>
+                  </div>
+                </div>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label">מסקנות QI</label>
+              <select name="qi_conclusion" class="form-select">
+                <option value="">-- בחר --</option>
+                {% for opt in ['ללא שינוי','חידוד נוהל קיים','שינוי נוהל קיים','נוהל חדש','המשך חקירת אירוע'] %}
+                <option {% if incident.qi_conclusion == opt %}selected{% endif %}>{{ opt }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label">סוג דיווח</label>
+              <select name="qi_report_type" class="form-select">
+                <option value="">-- בחר --</option>
+                {% for opt in ['דיווח כמעט אירוע','דיווח פגיעה/חקירה','דיווח לניהול סיכונים'] %}
+                <option {% if incident.qi_report_type == opt %}selected{% endif %}>{{ opt }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label">פירוט המסקנות</label>
+              <textarea name="qi_conclusion_detail" class="form-control" rows="2">{{ incident.qi_conclusion_detail or '' }}</textarea>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label">הערכת חומרה דוזימטרית</label>
+              <select name="dosimetric_severity" class="form-select" id="dosimetric-select">
+                {% for label, val in dosimetric_labels %}
+                <option value="{{ val }}" {% if incident.dosimetric_severity == val %}selected{% endif %}>
+                  {{ label }} ({{ val }})
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label">קטגוריה</label>
+              <select name="category" class="form-select">
+                <option value="">-- בחר --</option>
+                {% set categories = [
+                  'מתן טיפול שלא על פי הפרוטוקול',
+                  'מתן טיפול ללא מרשם',
+                  'אמצעי קיבוע פגום',
+                  'שימוש שגוי באמצעי קיבוע',
+                  'כמעט ניתן טיפול שגוי',
+                  'כמעט סימון שגוי',
+                  'שם תכנית שגויה',
+                  'מתן טיפול ללא בקרת איכות',
+                  'עיכוב במתן טיפול',
+                  'תקשורת לקויה',
+                  'סריקה חוזרת',
+                  'כמעט מתן טיפול ללא בקרת איכות',
+                  'זימון תור לא מספק',
+                  'תיק לא חתום',
+                  'סימון שגוי',
+                  'פגיעה במתקן',
+                  'ביקורת במהלך טיפול',
+                  'חבלה גופנית',
+                  'כמעט חפיפה בין השדות',
+                  'הכנסת מטופל ללא תאום',
+                  'תכנון טיפול על קורס ישן',
+                  'שגיאה בתהליך תכנון',
+                  'חוסר תשומת לב',
+                  'שימוש לא נאות באמצעי קיבוע',
+                  'לא ניתן לבצע נשימה עמוקה',
+                  'צוות חסר'
+                ] %}
+                {% for cat in categories %}
+                <option {% if incident.category == cat %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label">מסקנות</label>
+              <textarea name="qi_conclusion_detail" class="form-control qi-conclusions-field" rows="3"
+                maxlength="700" oninput="updateCounter(this, 'conc-count')">{{ incident.qi_conclusion_detail or '' }}</textarea>
+              <small class="text-muted"><span id="conc-count">0</span>/700</small>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label">תקציר המקרה</label>
+              <textarea name="case_summary" class="form-control" rows="3" maxlength="700"
+                oninput="updateCounter(this, 'summ-count')">{{ incident.case_summary or '' }}</textarea>
+              <small class="text-muted"><span id="summ-count">0</span>/700</small>
+            </div>
+
+            <!-- Auto-calculated severity display -->
+            <div class="col-md-4">
+              <label class="form-label">חומרת הדוח (חישוב אוטומטי)</label>
+              <div class="form-control bg-light fw-bold text-center fs-5" id="report-severity-display">
+                {{ incident.report_severity or 0 }}
+              </div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">חומרה כוללת</label>
+              <div class="form-control bg-warning fw-bold text-center fs-5" id="overall-severity-display">
+                {{ incident.overall_severity or 0 }}
+              </div>
+            </div>
+
+            <div class="col-md-4 d-flex align-items-end">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="ministry_report_required"
+                  value="1" id="ministry-cb"
+                  {% if incident.ministry_report_required %}checked{% endif %}
+                  onchange="toggleMinistryDate()">
+                <label class="form-check-label" for="ministry-cb">דרוש דיווח למשרד הבריאות</label>
+              </div>
+            </div>
+
+            <div class="col-md-4" id="ministry-date-field"
+              style="display:{{ 'block' if incident.ministry_report_required else 'none' }}">
+              <label class="form-label">תאריך דיווח למשרד הבריאות</label>
+              <input type="date" name="ministry_report_date" class="form-control"
+                value="{{ incident.ministry_report_date or '' }}">
+            </div>
+
+          </div>
+
+          <!-- משימות (repeating) -->
+          <hr class="my-4">
+          <h6>משימות</h6>
+          <div id="tasks-container">
+            {% for task in tasks %}
+            <div class="task-row row g-2 mb-2 align-items-end">
+              <div class="col-md-5">
+                <label class="form-label small">תקציר המשימה</label>
+                <input type="text" name="task_summary" class="form-control form-control-sm" value="{{ task.summary or '' }}">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small">אחראי לביצוע</label>
+                <input type="text" name="task_responsible" class="form-control form-control-sm" value="{{ task.responsible or '' }}">
+              </div>
+              <div class="col-md-2">
+                <label class="form-label small">תאריך לביצוע</label>
+                <input type="date" name="task_due_date" class="form-control form-control-sm" value="{{ task.due_date or '' }}">
+              </div>
+              <div class="col-md-1 d-flex align-items-end">
+                <button type="button" class="btn btn-outline-danger btn-sm" onclick="removeTask(this)">✕</button>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          <button type="button" class="btn btn-outline-success btn-sm mt-1" onclick="addTask()">+ הוסף משימה</button>
+
+          <hr class="my-4">
+
+          <div class="d-flex justify-content-start gap-2">
+            <button type="submit" name="action" value="save" class="btn btn-success btn-lg">שמור דיון</button>
+            {% if session.get('role') == 'super_user' %}
+            <button type="submit" name="action" value="close" class="btn btn-danger btn-lg">סגור אירוע</button>
+            {% endif %}
+            <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary btn-lg">חזרה ללוח</a>
+          </div>
+
+        </form>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function updateCounter(el, counterId) {
+  document.getElementById(counterId).textContent = el.value.length;
+}
+
+function toggleMinistryDate() {
+  const show = document.getElementById('ministry-cb').checked;
+  document.getElementById('ministry-date-field').style.display = show ? 'block' : 'none';
+}
+
+function addTask() {
+  const container = document.getElementById('tasks-container');
+  const row = document.createElement('div');
+  row.className = 'task-row row g-2 mb-2 align-items-end';
+  row.innerHTML = `
+    <div class="col-md-5">
+      <label class="form-label small">תקציר המשימה</label>
+      <input type="text" name="task_summary" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small">אחראי לביצוע</label>
+      <input type="text" name="task_responsible" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small">תאריך לביצוע</label>
+      <input type="date" name="task_due_date" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-1 d-flex align-items-end">
+      <button type="button" class="btn btn-outline-danger btn-sm" onclick="removeTask(this)">✕</button>
+    </div>`;
+  container.appendChild(row);
+}
+
+function removeTask(btn) {
+  btn.closest('.task-row').remove();
+}
+</script>
+{% endblock %}
